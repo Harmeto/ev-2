@@ -6,26 +6,34 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 import cl.patrones.taller.u2.catalogo.domain.Categoria;
+import cl.patrones.taller.u2.catalogo.domain.Clasificacion;
 import cl.patrones.taller.u2.catalogo.repository.CategoriaRepository;
+import cl.patrones.taller.u2.catalogo.repository.ClasificacionRepository;
 
 @Service
 public class CategoriaServiceImpl implements CategoriaService {
 
-	private CategoriaRepository repository;
-	
-	public CategoriaServiceImpl(CategoriaRepository repository) {
-		super();
-		this.repository = repository;
-	}
-	
-	@Override
-	public List<Categoria> getCategorias() {
-		return repository.findAll();
-	}
+    private final CategoriaRepository repository;
+    private final ClasificacionRepository clasificacionRepository;
 
-	@Override
-	public Optional<Categoria> getCategoriaPorId(Long id) {
-		return repository.findById(id);
-	}
-	
+    public CategoriaServiceImpl(CategoriaRepository repository,
+                                ClasificacionRepository clasificacionRepository) {
+        this.repository = repository;
+        this.clasificacionRepository = clasificacionRepository;
+    }
+
+    @Override
+    public List<Categoria> getCategorias() {
+        return repository.findAll();
+    }
+
+    @Override
+    public Optional<Categoria> getCategoriaPorId(Long id) {
+        return repository.findById(id);
+    }
+
+    @Override
+    public Optional<Categoria> getCategoriaPorSku(String sku) {
+        return clasificacionRepository.findFirstBySku(sku).map(Clasificacion::getCategoria);
+    }
 }

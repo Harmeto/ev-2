@@ -30,6 +30,10 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+springBoot {
+	mainClass = 'cl.patrones.taller.u2.TiendaApplication'
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

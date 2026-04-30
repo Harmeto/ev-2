@@ -1,0 +1,57 @@
+@startuml Actividad 2 - Secuencia: carga de avisos en página de inicio
+
+actor Navegador
+participant "TiendaController" as TC
+participant "AvisoService" as AS
+participant "BodegajeService" as BS
+participant "ProductoRepository" as PR
+participant "CategoriaService" as CS
+participant "ClasificacionRepository" as CLR
+participant "ProductoAvisoAdapter" as PAA
+
+Navegador -> TC : GET /
+activate TC
+
+TC -> AS : getAvisos()
+activate AS
+
+AS -> BS : getProductos()
+activate BS
+BS -> PR : findAll()
+activate PR
+PR --> BS : List<Producto>
+deactivate PR
+BS --> AS : List<Producto>
+deactivate BS
+
+loop por cada Producto
+    AS -> CS : getCategoriaPorSku(sku)
+    activate CS
+    CS -> CLR : findFirstBySku(sku)
+    activate CLR
+    CLR --> CS : Optional<Clasificacion>
+    deactivate CLR
+    CS --> AS : Optional<Categoria>
+    deactivate CS
+
+    AS -> PAA : new ProductoAvisoAdapter(producto, categoria)
+    activate PAA
+    note right of PAA
+      **Adapter**: convierte Producto → Aviso
+      · titulo  = producto.nombre
+      · precio  = costo × 1.30
+      · stock   = Σ Stock.cantidad
+      · imagen  = producto.imagen
+      · categoria = del catálogo
+    end note
+    PAA --> AS : Aviso
+    deactivate PAA
+end
+
+AS --> TC : List<Aviso>
+deactivate AS
+
+TC --> Navegador : model["avisos"] → plantilla inicio.html
+deactivate TC
+
+@enduml

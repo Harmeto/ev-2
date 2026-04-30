@@ -1,0 +1,79 @@
+@startuml Actividad 1 - Menú con Patrón Adapter
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "tienda.menu" {
+
+    interface ItemMenu {
+        + getTexto() : String
+        + getSlug() : String
+        + getEnlace() : String
+        + tieneHijos() : boolean
+        + getHijos() : List<ItemMenu>
+    }
+
+    class EnlaceMenu {
+        - texto : String
+        - enlace : String
+        - slug : String
+        - hijos : List<ItemMenu>
+        + EnlaceMenu(texto, enlace)
+        + EnlaceMenu(texto, enlace, slug, hijos)
+    }
+
+    class CategoriaMenuAdapter {
+        - categoria : Categoria
+        - hijos : List<ItemMenu>
+        + CategoriaMenuAdapter(categoria, porPadre)
+        + getTexto() : String
+        + getSlug() : String
+        + getEnlace() : String
+        + tieneHijos() : boolean
+        + getHijos() : List<ItemMenu>
+    }
+
+    class MenuBuilder {
+        + {static} construir(categorias) : List<ItemMenu>
+    }
+}
+
+package "tienda.controller" {
+    class MenuControllerAdvice {
+        - categoriaService : CategoriaService
+        + menu() : List<ItemMenu>
+    }
+}
+
+package "catalogo.domain" {
+    class Categoria {
+        - id : Long
+        - nombre : String
+        - padre : Categoria
+    }
+}
+
+package "catalogo.service" {
+    interface CategoriaService {
+        + getCategorias() : List<Categoria>
+    }
+}
+
+ItemMenu <|.. EnlaceMenu : implements
+ItemMenu <|.. CategoriaMenuAdapter : implements (Adapter)
+CategoriaMenuAdapter o-- Categoria : adapta
+CategoriaMenuAdapter o-- ItemMenu : hijos
+EnlaceMenu o-- ItemMenu : hijos
+MenuBuilder ..> CategoriaMenuAdapter : crea
+MenuBuilder ..> EnlaceMenu : crea
+MenuControllerAdvice --> CategoriaService : usa
+MenuControllerAdvice ..> MenuBuilder : usa
+
+note right of CategoriaMenuAdapter
+  **Patrón Adapter**
+  Adapta Categoria (catálogo)
+  a la interfaz ItemMenu (tienda)
+  sin modificar ninguna de las dos.
+end note
+
+@enduml

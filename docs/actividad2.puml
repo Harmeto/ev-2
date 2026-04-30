@@ -1,0 +1,88 @@
+@startuml Actividad 2 - Productos como Avisos con Patrón Adapter
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "bodegaje.domain" {
+    class Producto {
+        - id : Long
+        - sku : String
+        - nombre : String
+        - imagen : String
+        - costo : Long
+        - stocks : List<Stock>
+        + getStocks() : List<Stock>
+    }
+    class Stock {
+        - cantidad : int
+        - bodega : Bodega
+        - producto : Producto
+        + getCantidad() : int
+    }
+    Producto "1" o-- "n" Stock
+}
+
+package "catalogo.domain" {
+    class Aviso {
+        - id : Long
+        - sku : String
+        - titulo : String
+        - imagen : String
+        - precio : Long
+        - stock : int
+        - categoria : Categoria
+    }
+    class Categoria {
+        - id : Long
+        - nombre : String
+    }
+    Aviso o-- Categoria
+}
+
+package "tienda.adapter" {
+    class ProductoAvisoAdapter {
+        + ProductoAvisoAdapter(producto, categoria)
+        note: precio = costo * 1.30
+        note: stock = suma de todos los Stock
+        note: titulo = nombre del Producto
+    }
+}
+
+package "tienda.service" {
+    interface AvisoService {
+        + getAvisos() : List<Aviso>
+        + getAvisosPorCategoria(id) : List<Aviso>
+    }
+    class AvisoServiceImpl {
+        - bodegajeService : BodegajeService
+        - categoriaService : CategoriaService
+        + getAvisos() : List<Aviso>
+        + getAvisosPorCategoria(id) : List<Aviso>
+        - idsConDescendientes(raizId, todas) : Set<Long>
+    }
+}
+
+package "tienda.controller" {
+    class TiendaController {
+        - avisoService : AvisoService
+        - categoriaService : CategoriaService
+        + inicio(model) : String
+        + categoria(categoriaId, slug, model) : String
+    }
+}
+
+Aviso <|-- ProductoAvisoAdapter : extends (Adapter)
+ProductoAvisoAdapter ..> Producto : adapta
+AvisoService <|.. AvisoServiceImpl
+AvisoServiceImpl ..> ProductoAvisoAdapter : crea
+TiendaController --> AvisoService : usa
+
+note right of ProductoAvisoAdapter
+  **Patrón Adapter**
+  Convierte Producto (bodegaje)
+  en Aviso (catálogo), permitiendo
+  que la tienda muestre productos
+  sin acoplar los componentes.
+end note
+
+@enduml

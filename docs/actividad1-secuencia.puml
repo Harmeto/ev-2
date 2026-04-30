@@ -1,0 +1,51 @@
+@startuml Actividad 1 - Secuencia: construcción del menú
+
+actor Navegador
+participant "MenuControllerAdvice" as MCA
+participant "CategoriaService" as CS
+participant "CategoriaRepository" as CR
+participant "MenuBuilder" as MB
+participant "CategoriaMenuAdapter" as CMA
+participant "EnlaceMenu" as EM
+
+Navegador -> MCA : GET (cualquier página)
+activate MCA
+
+MCA -> CS : getCategorias()
+activate CS
+CS -> CR : findAll()
+activate CR
+CR --> CS : List<Categoria>
+deactivate CR
+CS --> MCA : List<Categoria>
+deactivate CS
+
+MCA -> MB : construir(categorias)
+activate MB
+
+MB -> MB : agrupar por padre_id\n(mapa padre → hijos)
+
+loop por cada categoría raíz (padre == null)
+    MB -> CMA : new CategoriaMenuAdapter(cat, porPadre)
+    activate CMA
+    note right of CMA
+      **Adapter**: traduce Categoria
+      a la interfaz ItemMenu.
+      Construye hijos recursivamente.
+    end note
+    CMA --> MB : ItemMenu (con hijos anidados)
+    deactivate CMA
+end
+
+MB -> EM : new EnlaceMenu("Inicio", "/")
+MB -> EM : new EnlaceMenu("Categorías", "/categoria", hijos)
+MB -> EM : new EnlaceMenu("Ubicación", "/ubicacion")
+MB -> EM : new EnlaceMenu("Contacto", "/contacto")
+
+MB --> MCA : List<ItemMenu>
+deactivate MB
+
+MCA --> Navegador : model["menu"] → plantilla Thymeleaf renderiza nav
+deactivate MCA
+
+@enduml

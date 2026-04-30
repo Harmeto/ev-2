@@ -1,0 +1,45 @@
+@startuml Actividad 3 - Secuencia: usuario autenticado vs anónimo
+
+actor Navegador
+
+box "Spring Security" #LightBlue
+    participant "SecurityFilterChain" as SFC
+    participant "AuthService" as AUTH
+end box
+
+participant "UsuarioAnonimo\n(Null Object)" as UA
+participant "Usuario" as U
+participant "nav.html\n(Thymeleaf)" as NAV
+
+== Caso 1: usuario NO autenticado ==
+
+Navegador -> SFC : GET / (sin sesión)
+activate SFC
+note right of SFC
+  .anonymous(a -> a.principal(new UsuarioAnonimo()))
+  Spring inyecta UsuarioAnonimo como principal
+end note
+SFC -> UA : <<instancia configurada>>
+UA --> SFC : principal = UsuarioAnonimo\n  (cliente.nombre = "Anónimo")
+SFC --> NAV : #authentication.principal = UsuarioAnonimo
+deactivate SFC
+
+NAV -> NAV : [[*{nombre}]] → "Anónimo"\nnunca NullPointerException
+NAV --> Navegador : "Bienvenido Anónimo  (Ingresar)"
+
+== Caso 2: usuario autenticado ==
+
+Navegador -> SFC : POST /ingresar (email + password)
+activate SFC
+SFC -> AUTH : loadUserByUsername(email)
+activate AUTH
+AUTH -> AUTH : busca cliente por email\ncrea new Usuario(cliente)
+AUTH --> SFC : Usuario (con cliente real)
+deactivate AUTH
+SFC --> NAV : #authentication.principal = Usuario
+deactivate SFC
+
+NAV -> NAV : [[*{nombre}]] → nombre real del cliente
+NAV --> Navegador : "Bienvenido José Pérez  (Salir)"
+
+@enduml

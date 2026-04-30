@@ -1,0 +1,69 @@
+@startuml Actividad 3 - Usuario Anónimo con Patrón Null Object
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "Spring Security" {
+    interface UserDetails {
+        + getUsername() : String
+        + getPassword() : String
+        + getAuthorities() : Collection
+    }
+}
+
+package "tienda.adapter" {
+    class Usuario {
+        - cliente : Cliente
+        + Usuario(cliente)
+        + getCliente() : Cliente
+        + getUsername() : String
+        + getPassword() : String
+        + getAuthorities() : Collection
+    }
+
+    class UsuarioAnonimo {
+        + UsuarioAnonimo()
+        note: cliente = new Cliente("","Anónimo","","")
+    }
+}
+
+package "clientes" {
+    class Cliente {
+        - nombre : String
+        - email : String
+        - contrasena : String
+        - direccion : String
+        - comuna : String
+    }
+}
+
+package "cl.patrones.taller.u2" {
+    class SecurityConfig {
+        + filterChain(http) : SecurityFilterChain
+        note: .anonymous(a -> a.principal(new UsuarioAnonimo()))
+    }
+}
+
+package "tienda.service" {
+    class AuthService {
+        - clienteService : ClienteService
+        + loadUserByUsername(username) : UserDetails
+    }
+}
+
+UserDetails <|.. Usuario : implements
+Usuario <|-- UsuarioAnonimo : extends (Null Object)
+Usuario o-- Cliente
+SecurityConfig ..> UsuarioAnonimo : instancia como principal anónimo
+AuthService ..> Usuario : crea al autenticar
+
+note right of UsuarioAnonimo
+  **Patrón Null Object**
+  Representa al usuario NO autenticado
+  con un objeto válido (nombre "Anónimo"),
+  eliminando los NullPointerException
+  cuando la plantilla accede a
+  #authentication.principal.cliente
+end note
+
+@enduml
